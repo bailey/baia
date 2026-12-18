@@ -119,7 +119,7 @@ async function notifyDiscord({ name, message, ts }) {
         allowed_mentions: { parse: [] },
         embeds: [{
           title: "New post on The Wall",
-          url: "https://baibrooks.com/#thewall",
+          url: "https://www.baia.dev/#thewall",
           author: { name },
           description: message.replace(/[\\`*_~|<>\[\]#]/g, "\\$&"),
           timestamp: new Date(ts).toISOString(),
