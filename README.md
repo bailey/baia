@@ -38,6 +38,11 @@ there. Presence and deletion use separate per-IP limits (60 and 10 per minute);
 posting allows one message per 20 seconds. Forwarded IP headers must come from a
 trusted hosting proxy. The local server discards client-supplied forwarding headers.
 
+Set `WALL_DISCORD_WEBHOOK_URL` in Vercel's Production environment and redeploy
+to send new Wall posts to a Discord text channel. Set the channel's personal
+notification preference to **All Messages** to receive a notification for each
+alert. Delivery errors appear in the function logs, and saved posts still succeed.
+
 ## Desktop games
 
 Open **MENU → minesweeper.exe** or **solitaire.exe**. Games keep their state while

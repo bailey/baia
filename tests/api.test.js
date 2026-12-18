@@ -79,3 +79,35 @@ test('presence validates input and rejects excess requests before Redis writes',
   assert.equal((await f.request('POST',{id:'visitor-2'})).statusCode,429);
   assert.equal(f.calls.length,1);
 });
+
+test('Discord receives saved Wall posts and delivery failure preserves posting success', async (t) => {
+  const f = fixture('messages.js');
+  const previousUrl = process.env.WALL_DISCORD_WEBHOOK_URL;
+  process.env.WALL_DISCORD_WEBHOOK_URL = 'https://discord.com/api/webhooks/test/example';
+  t.after(() => {
+    if (previousUrl === undefined) delete process.env.WALL_DISCORD_WEBHOOK_URL;
+    else process.env.WALL_DISCORD_WEBHOOK_URL = previousUrl;
+  });
+  const notifications = [];
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(globalThis, 'fetch', async (_, options) => {
+    notifications.push({ saved: f.entries.length, payload: JSON.parse(options.body) });
+    return { ok: false, status: 503 };
+  });
+
+  await f.request('POST', { message: 'bot', website: 'filled' });
+  assert.equal(notifications.length, 0);
+  const response = await f.request('POST', { name: 'visitor', message: '@everyone hello' });
+  assert.equal(response.statusCode, 201);
+  assert.equal(notifications.length, 1);
+  const [{ saved, payload }] = notifications;
+  assert.equal(saved, 1);
+  assert.deepEqual(payload.allowed_mentions, { parse: [] });
+  assert.equal(payload.embeds[0].author.name, 'visitor');
+  assert.equal(payload.embeds[0].description, '@everyone hello');
+  assert.ok(!JSON.stringify(payload).includes(response.body.token));
+
+  f.deny();
+  assert.equal((await f.request('POST', { message: 'rate limited' })).statusCode, 429);
+  assert.equal(notifications.length, 1);
+});

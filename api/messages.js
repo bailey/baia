@@ -96,9 +96,39 @@ async function handlePost(req, res) {
 
     // give the poster their delete token, but never expose it via GET
     const { token, ...publicEntry } = entry;
+    await notifyDiscord(publicEntry);
     return res.status(201).json({ ok: true, entry: publicEntry, token });
   } catch (err) {
     return res.status(500).json({ error: "failed to post message" });
+  }
+}
+
+async function notifyDiscord({ name, message, ts }) {
+  const webhookUrl = process.env.WALL_DISCORD_WEBHOOK_URL;
+  if (!webhookUrl) return;
+
+  try {
+    const url = new URL(webhookUrl);
+    url.searchParams.set("wait", "true");
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      redirect: "error",
+      signal: AbortSignal.timeout(2500),
+      body: JSON.stringify({
+        allowed_mentions: { parse: [] },
+        embeds: [{
+          title: "New post on The Wall",
+          url: "https://baibrooks.com/#thewall",
+          author: { name },
+          description: message.replace(/[\\`*_~|<>\[\]#]/g, "\\$&"),
+          timestamp: new Date(ts).toISOString(),
+        }],
+      }),
+    });
+    if (!response.ok) console.warn("Wall Discord notification failed", response.status);
+  } catch {
+    console.warn("Wall Discord notification could not be delivered");
   }
 }
 

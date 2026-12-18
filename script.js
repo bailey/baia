@@ -1398,14 +1398,13 @@ if (wallFeed && wallForm && wallView) {
     } catch {}
   }
 
-  function formatTime(ts) {
-    const d = new Date(ts);
-    let hours = d.getHours();
-    const minutes = d.getMinutes().toString().padStart(2, "0");
-    const ampm = hours >= 12 ? "PM" : "AM";
-    hours = hours % 12 || 12;
-    return `${hours}:${minutes} ${ampm}`;
-  }
+  const wallDateTime = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 
   function escapeHtml(str) {
     const div = document.createElement("div");
@@ -1433,10 +1432,14 @@ if (wallFeed && wallForm && wallView) {
       .map((m) => {
         const name = m.name || "anonymous";
         const canDelete = Boolean(myTokens[m.id]);
+        const postedAt = new Date(m.ts);
+        const timestamp = Number.isFinite(postedAt.getTime())
+          ? `<time class="os-thewall-entry-time" datetime="${postedAt.toISOString()}">${wallDateTime.format(postedAt)}</time>`
+          : "";
         return `
         <div class="os-thewall-entry" style="--wall-accent:${accentForName(name)}">
           <span class="os-thewall-entry-meta">${escapeHtml(name)}</span>
-          <span class="os-thewall-entry-time">${formatTime(m.ts)}</span>
+          ${timestamp}
           ${canDelete ? `<button class="os-thewall-delete" data-id="${escapeHtml(m.id)}" type="button" title="delete this post">✕</button>` : ""}
           <div class="os-thewall-entry-message">${escapeHtml(m.message)}</div>
         </div>`;
@@ -1555,6 +1558,9 @@ if (wallFeed && wallForm && wallView) {
         if (!hasLoadedOnce) fetchMessages();
       });
     });
+  if (window.location.hash === "#thewall") {
+    document.querySelector('[data-window="thewall"]')?.click();
+  }
 }
 
 // Keep animated menus' accessibility state synchronized with their CSS state.
